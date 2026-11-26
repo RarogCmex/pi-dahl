@@ -1,0 +1,37 @@
+{
+  "name": "@rarogcmex/pi-dahl",
+  "version": "0.1.0",
+  "description": "Dahl Inference (inference.dahl.global) provider for pi — OpenAI-compatible broker over the Gonka network: dual-surface catalog (Responses default, chat floor), measured thinking maps, /login with a zero-inference oracle, additive live discovery, and an error layer for the gateway's 401/402/429/404 dialects.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "keywords": [
+    "pi-package",
+    "pi",
+    "pi-coding-agent",
+    "dahl",
+    "openai-compat",
+    "gonka"
+  ],
+  "scripts": {
+    "test": "node --test --import ./test/no-network.ts 'test/*.test.ts'",
+    "typecheck": "tsc -p tsconfig.json",
+    "check": "npm run typecheck && npm test",
+    "live": "node live/check.ts"
+  },
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  }
+}
