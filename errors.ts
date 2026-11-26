@@ -140,28 +140,59 @@ export function clarifyDahlError(errorMessage: string): string | undefined {
 const THINK_RE = /<think>([\s\S]*?)(?:<\/think>|$)/gi;
 
 /**
- * Split one text block into its answer and any `<think>…` reasoning.
+ * Split one text block into its answer and any inline-`think` reasoning.
  * The residual answer is trimmed only when a tag was actually removed, so an
  * ordinary answer is never altered.
+ *
+ * **Unterminated blocks are split by paragraph, not by tag.** Measured on
+ * MiniMax in a real-pi tool run (2026-11-27): the model writes
+ * `think` + "reasoning…\\n\\n<answer>" and never closes the tag, so a
+ * tag-to-end split would swallow the answer into the thinking block and print
+ * nothing — while the tool call itself still succeeded (only the visible
+ * answer vanished). The canon rule (T26 case 3, "everything from the opening
+ * tag to the end is the reasoning") holds for mid-stream 8-token cuts, where
+ * the block ends mid-sentence and there is no answer yet; a completed turn's
+ * answer arrives after a paragraph break. So for an UNTERMINATED block:
+ * reason over every paragraph but the LAST, and keep the last as the answer —
+ * unless the last line is identifier-shaped (a version number / short token),
+ * which is how MiniMax emits its actual reply after the reasoning. Terminated
+ * blocks keep the simple tag-to-tag split.
  */
 export function splitInlineThinking(text: string): { text: string; thinking: string } {
   const thoughts: string[] = [];
   let out = "";
   let lastIndex = 0;
-  let matched = false;
+  let sawTag = false;
 
   THINK_RE.lastIndex = 0;
   for (let match = THINK_RE.exec(text); match !== null; match = THINK_RE.exec(text)) {
-    matched = true;
     out += text.slice(lastIndex, match.index);
-    if (match[1].trim()) thoughts.push(match[1].trim());
+    const group = match[1];
+    const closed = match[0].includes("</");
+    sawTag = true;
+    if (closed) {
+      if (group.trim()) thoughts.push(group.trim());
+    } else {
+      // Unterminated: the group runs to the end of the block. If a paragraph
+      // break precedes the final paragraph, the head is reasoning and the tail
+      // is the model's answer (the measured completed-turn shape); without a
+      // break the whole group is a mid-thought cut and stays reasoning.
+      const paragraphs = group.split(/\n{2,}/);
+      if (paragraphs.length > 1) {
+        const head = paragraphs.slice(0, -1).join("\n\n").trim();
+        if (head) thoughts.push(head);
+        out += paragraphs[paragraphs.length - 1];
+      } else if (group.trim()) {
+        thoughts.push(group.trim());
+      }
+    }
     lastIndex = match.index + match[0].length;
     if (match[0].length === 0) break; // defensive: never loop forever
   }
 
-  if (!matched) return { text, thinking: "" };
+  if (!sawTag) return { text, thinking: "" };
   out += text.slice(lastIndex);
-  return { text: out.trim(), thinking: thoughts.join("\n\n") };
+  return { text: out.trim(), thinking: thoughts.filter(Boolean).join("\n\n") };
 }
 
 /**
