@@ -11,7 +11,7 @@ node scripts/link-pi.mjs        # once: link the installed pi's packages for typ
 npm run typecheck               # tsc -p tsconfig.json against pi 1.6.1 types
 npm test                        # offline suite (no-network guard preloaded)
 npm run live                    # live harness, gated on a real key (spends grant tokens)
-pi install <path-to-this-repo>  # then set DAHL_API_KEY or run /login dahl
+pi install git:github.com/RarogCmex/pi-dahl@main  # then set DAHL_API_KEY or run /login dahl
 ```
 
 Key resolution: `DAHL_API_KEY` env → stored credential from the in-TUI
